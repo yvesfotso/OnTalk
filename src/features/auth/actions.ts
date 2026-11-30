@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import { APP } from "@/lib/constants/app";
 import {
@@ -17,6 +18,17 @@ export interface ActionResult {
 }
 
 const GENERIC_ERROR = "Something went wrong. Please try again.";
+const SERVICE_UNAVAILABLE =
+  "Sign-in is temporarily unavailable. Please try again in a few minutes.";
+
+/** Every auth action needs Supabase; fail with a clear message, not a crash. */
+function unavailable(): ActionResult | null {
+  if (isSupabaseConfigured()) return null;
+  console.error(
+    "[auth] Supabase is not configured — set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+  );
+  return { error: SERVICE_UNAVAILABLE };
+}
 
 /**
  * Supabase's auth errors are safe to show for a few known cases; anything else
@@ -37,6 +49,14 @@ function authErrorMessage(message: string): string {
   if (normalized.includes("rate limit") || normalized.includes("too many")) {
     return "Too many attempts. Please wait a minute and try again.";
   }
+  if (
+    normalized.includes("fetch failed") ||
+    normalized.includes("failed to fetch") ||
+    normalized.includes("network")
+  ) {
+    console.error("[auth] could not reach Supabase:", message);
+    return SERVICE_UNAVAILABLE;
+  }
   if (normalized.includes("weak password")) {
     return "That password is too weak. Try a longer one.";
   }
@@ -52,6 +72,9 @@ export async function signInAction(input: unknown): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return { error: "Check your email and password." };
 
+  const notReady = unavailable();
+  if (notReady) return notReady;
+
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
@@ -64,6 +87,9 @@ export async function signUpAction(input: unknown): Promise<ActionResult> {
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   }
+
+  const notReady = unavailable();
+  if (notReady) return notReady;
 
   const { email, password, displayName } = parsed.data;
   const supabase = await createClient();
@@ -97,6 +123,9 @@ export async function requestPasswordResetAction(
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return { error: "Enter a valid email address." };
 
+  const notReady = unavailable();
+  if (notReady) return notReady;
+
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(
     parsed.data.email,
@@ -120,6 +149,9 @@ export async function updatePasswordAction(
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   }
+
+  const notReady = unavailable();
+  if (notReady) return notReady;
 
   const supabase = await createClient();
   const {

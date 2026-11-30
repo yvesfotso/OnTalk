@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { getSupabaseEnv } from "@/lib/supabase/env";
+import { getSupabaseEnv, isSupabaseConfigured } from "@/lib/supabase/env";
 import type { Database } from "@/types/database";
 
 /** Paths that require a signed-in user. */
@@ -22,6 +22,16 @@ const isProtected = (pathname: string) =>
  * so doing it there avoids a database round trip on every single request.
  */
 export async function updateSession(request: NextRequest) {
+  // Without Supabase config, throwing here would 500 every page — including
+  // the landing and login pages. Instead, serve public pages normally and send
+  // protected routes to /login, where sign-in reports the problem clearly.
+  if (!isSupabaseConfigured()) {
+    if (isProtected(request.nextUrl.pathname)) {
+      return redirectToLogin(request);
+    }
+    return NextResponse.next({ request });
+  }
+
   let response = NextResponse.next({ request });
 
   const { url, anonKey } = getSupabaseEnv();
@@ -49,15 +59,9 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
 
-  if (!user && isProtected(pathname)) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    redirectUrl.search = "";
-    redirectUrl.searchParams.set("next", `${pathname}${search}`);
-    return NextResponse.redirect(redirectUrl);
-  }
+  if (!user && isProtected(pathname)) return redirectToLogin(request);
 
   if (user && AUTH_ONLY_PATHS.includes(pathname)) {
     const redirectUrl = request.nextUrl.clone();
@@ -67,4 +71,13 @@ export async function updateSession(request: NextRequest) {
   }
 
   return response;
+}
+
+function redirectToLogin(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const redirectUrl = request.nextUrl.clone();
+  redirectUrl.pathname = "/login";
+  redirectUrl.search = "";
+  redirectUrl.searchParams.set("next", `${pathname}${search}`);
+  return NextResponse.redirect(redirectUrl);
 }
