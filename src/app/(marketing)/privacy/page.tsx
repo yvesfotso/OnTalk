@@ -40,6 +40,12 @@ export default function PrivacyPage() {
               Supabase Auth.
             </li>
             <li>
+              <strong className="text-foreground">Profile photo</strong> — if
+              you choose to upload one. It is cropped and re-encoded in your
+              browser before upload, which strips embedded metadata such as
+              location, and you can remove it at any time from your profile.
+            </li>
+            <li>
               <strong className="text-foreground">Learning progress</strong> —
               lessons completed, quiz attempts, vocabulary review history, XP
               and streaks, so your progress persists across devices.
@@ -81,7 +87,8 @@ export default function PrivacyPage() {
           <h2 className="text-lg font-semibold">Third parties</h2>
           <p className="mt-2 text-muted-foreground">
             We use Supabase for authentication, database and storage, and a
-            configurable AI provider (such as OpenAI) to power the AI tutor.
+            configurable AI provider (such as OpenAI) to power the AI tutor,
+            and S3-compatible object storage to host profile photos.
             Messages you send to the tutor are transmitted to that provider to
             generate a reply.
           </p>

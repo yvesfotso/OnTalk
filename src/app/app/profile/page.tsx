@@ -4,8 +4,10 @@ import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { AvatarUploader } from "@/features/profile/avatar-uploader";
 import { ProfileForm } from "@/features/profile/profile-form";
 import { LEVEL_LABELS } from "@/lib/constants/app";
+import { isStorageConfigured, resolveAvatarUrl } from "@/lib/storage/s3";
 import { getSessionContext } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -18,19 +20,14 @@ export default async function ProfilePage() {
   if (!session) redirect("/login");
 
   const { profile, email } = session;
+  const avatarUrl = await resolveAvatarUrl(profile.avatar_url);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title="Profile" description="How OnTalk sees you." />
 
       <Card>
-        <CardBody className="flex flex-wrap items-center gap-4">
-          <span
-            className="grid size-16 shrink-0 place-items-center rounded-full bg-primary text-xl font-semibold text-primary-foreground"
-            aria-hidden
-          >
-            {profile.display_name.charAt(0).toUpperCase()}
-          </span>
+        <CardBody className="space-y-5">
           <div className="min-w-0">
             <p className="text-lg font-semibold text-foreground">
               {profile.display_name}
@@ -44,6 +41,14 @@ export default async function ProfilePage() {
                 <Badge key={interest}>{interest}</Badge>
               ))}
             </div>
+          </div>
+
+          <div className="border-t border-border pt-5">
+            <AvatarUploader
+              name={profile.display_name}
+              avatarUrl={avatarUrl}
+              enabled={isStorageConfigured()}
+            />
           </div>
         </CardBody>
       </Card>

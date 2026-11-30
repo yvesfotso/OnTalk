@@ -1,5 +1,6 @@
 "use server";
 
+import { deleteUserAvatars, isStorageConfigured } from "@/lib/storage/s3";
 import { createClient } from "@/lib/supabase/server";
 import { deleteAccountSchema } from "@/lib/validation/profile";
 
@@ -33,6 +34,14 @@ export async function deleteAccountAction(
   if (error) {
     console.error("[account] delete", error.message);
     return { error: "We couldn't delete your account. Please try again." };
+  }
+
+  // Profile photos live outside the database, so cascades can't reach them.
+  // Best effort: the account is already gone, so a failure is only logged.
+  if (isStorageConfigured()) {
+    await deleteUserAvatars(user.id).catch((cleanupError) =>
+      console.error("[account] avatar cleanup", cleanupError),
+    );
   }
 
   await supabase.auth.signOut();

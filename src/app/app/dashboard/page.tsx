@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 
 import { DashboardWeek } from "@/components/dashboard/dashboard-week";
 import { NextLessonCard } from "@/components/dashboard/next-lesson-card";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/states";
@@ -30,6 +31,7 @@ import {
   getTodayActivity,
 } from "@/features/progress/queries";
 import { AI_TUTOR_ENABLED } from "@/lib/constants/app";
+import { resolveAvatarUrl } from "@/lib/storage/s3";
 import { getSessionContext } from "@/lib/supabase/server";
 import type { LessonWithProgress } from "@/features/lessons/queries";
 
@@ -50,11 +52,12 @@ export default async function DashboardPage() {
   if (!session) redirect("/login");
 
   const { userId, profile } = session;
-  const [lessons, counts, today, week] = await Promise.all([
+  const [lessons, counts, today, week, avatarUrl] = await Promise.all([
     getLessonsWithProgress(userId),
     getLearnerCounts(userId),
     getTodayActivity(userId),
     getRecentActivity(userId),
+    resolveAvatarUrl(profile.avatar_url),
   ]);
 
   const recommended = pickRecommendedLesson(lessons, profile.english_level);
@@ -83,9 +86,14 @@ export default async function DashboardPage() {
           <Link
             href="/app/profile"
             aria-label={`View ${profile.display_name}'s profile`}
-            className="grid size-11 place-items-center rounded-full border border-primary/15 bg-primary-subtle text-sm font-semibold text-primary"
+            className="rounded-full"
           >
-            {profile.display_name.slice(0, 1).toUpperCase()}
+            <Avatar
+              name={profile.display_name}
+              src={avatarUrl}
+              className="size-11 border border-primary/15"
+              fallbackClassName="bg-primary-subtle text-sm text-primary"
+            />
           </Link>
         </div>
       </header>

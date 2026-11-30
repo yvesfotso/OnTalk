@@ -7,16 +7,18 @@ import { useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { Avatar } from "@/components/ui/avatar";
 import { PRIMARY_NAV, SECONDARY_NAV } from "@/lib/constants/nav";
 import { cn } from "@/lib/utils/cn";
 
 interface MobileHeaderProps {
   displayName: string;
+  avatarUrl: string | null;
   xp: number;
   streak: number;
 }
 
-export function MobileHeader({ displayName, xp, streak }: MobileHeaderProps) {
+export function MobileHeader({ displayName, avatarUrl, xp, streak }: MobileHeaderProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -76,9 +78,17 @@ export function MobileHeader({ displayName, xp, streak }: MobileHeaderProps) {
             id="mobile-menu"
             className="fixed inset-x-0 top-14 z-30 max-h-[70vh] overflow-y-auto border-b border-border bg-surface p-3 shadow-pop animate-rise"
           >
-            <p className="px-3 py-2 text-xs font-semibold tracking-wide text-faint-foreground uppercase">
-              Signed in as {displayName}
-            </p>
+            <div className="flex items-center gap-2.5 px-3 py-2">
+              <Avatar
+                name={displayName}
+                src={avatarUrl}
+                className="size-7"
+                fallbackClassName="text-xs"
+              />
+              <p className="min-w-0 truncate text-xs font-semibold tracking-wide text-faint-foreground uppercase">
+                Signed in as {displayName}
+              </p>
+            </div>
             <ul className="space-y-1">
               {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
                 const active =

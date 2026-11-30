@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 
 import { Logo } from "@/components/brand/logo";
 import { SignOutButton } from "@/components/layout/sign-out-button";
+import { Avatar } from "@/components/ui/avatar";
 import { PRIMARY_NAV, SECONDARY_NAV, type NavItem } from "@/lib/constants/nav";
 import { cn } from "@/lib/utils/cn";
 
@@ -44,11 +45,12 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 interface AppSidebarProps {
   displayName: string;
+  avatarUrl: string | null;
   xp: number;
   streak: number;
 }
 
-export function AppSidebar({ displayName, xp, streak }: AppSidebarProps) {
+export function AppSidebar({ displayName, avatarUrl, xp, streak }: AppSidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -65,12 +67,12 @@ export function AppSidebar({ displayName, xp, streak }: AppSidebarProps) {
 
       <div className="space-y-1 border-t border-border px-3 py-3">
         <div className="mb-2 flex items-center gap-3 rounded-2xl bg-subtle px-3 py-2.5">
-          <span
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-sm font-semibold text-primary-foreground"
-            aria-hidden
-          >
-            {displayName.charAt(0).toUpperCase()}
-          </span>
+          <Avatar
+            name={displayName}
+            src={avatarUrl}
+            className="size-9"
+            fallbackClassName="text-sm"
+          />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">
               {displayName}
